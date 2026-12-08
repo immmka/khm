@@ -152,6 +152,8 @@
                 <option value="not">Не работаю</option>
                 <option value="potential">Потенциал</option>
                 <option value="unknown">Неизвестно</option>
+                <option value="closed">Закрытые</option>
+                <option value="excluded">Не подходят</option>
             </select>
             <select id="filter-category">
                 <option value="">Все категории</option>
@@ -159,6 +161,12 @@
                 <option value="Бар">Бар</option>
                 <option value="Клуб">Клуб</option>
                 <option value="Лаундж">Лаундж</option>
+                <option value="Кибер-лаундж">Кибер-лаундж</option>
+                <option value="Покерный клуб">Покерный клуб</option>
+                <option value="Бильярд">Бильярд</option>
+                <option value="Кафе">Кафе</option>
+                <option value="Закрыто">Закрыто</option>
+                <option value="Не подходит">Не подходит</option>
             </select>
             <select id="filter-manager">
                 <option value="">Все менеджеры</option>
@@ -215,7 +223,16 @@
             <label>Менеджер</label><input type="text" id="edit-manager">
             <label>Категория</label>
             <select id="edit-category">
-                <option>Ресторан</option><option>Бар</option><option>Клуб</option><option>Лаундж</option>
+                <option>Ресторан</option>
+                <option>Бар</option>
+                <option>Клуб</option>
+                <option>Лаундж</option>
+                <option>Кибер-лаундж</option>
+                <option>Покерный клуб</option>
+                <option>Бильярд</option>
+                <option>Кафе</option>
+                <option>Закрыто</option>
+                <option>Не подходит</option>
             </select>
             <label>Статус</label>
             <select id="edit-status">
@@ -223,6 +240,8 @@
                 <option value="not">Не работаю</option>
                 <option value="potential">Потенциал</option>
                 <option value="unknown">Неизвестно</option>
+                <option value="closed">Закрыт</option>
+                <option value="excluded">Не подходит</option>
             </select>
             <label>Телефон</label><input type="text" id="edit-phone">
             <label>Заметки</label><textarea id="edit-notes"></textarea>
@@ -250,8 +269,11 @@
         
         const STATUS_LABELS = {
             'working': 'Работаю', 'not': 'Не работаю',
-            'potential': 'Потенциал', 'unknown': 'Неизвестно', 'other': 'Неизвестно',
-            'работаю': 'working', 'не работаю': 'not', 'потенциал': 'potential', 'неизвестно': 'unknown'
+            'potential': 'Потенциал', 'unknown': 'Неизвестно',
+            'closed': 'Закрыт', 'excluded': 'Не подходит',
+            'работаю': 'working', 'не работаю': 'not',
+            'потенциал': 'potential', 'неизвестно': 'unknown',
+            'закрыт': 'closed', 'не подходит': 'excluded'
         };
         
         function normalizeStatus(s) {
@@ -260,16 +282,32 @@
             if (['working', 'работаю', 'да'].includes(lower)) return 'working';
             if (['not', 'не работаю', 'нет'].includes(lower)) return 'not';
             if (['potential', 'потенциал'].includes(lower)) return 'potential';
+            if (['closed', 'закрыт', 'закрыто'].includes(lower)) return 'closed';
+            if (['excluded', 'не подходит'].includes(lower)) return 'excluded';
             return 'unknown';
         }
         
         function statusColor(status) {
-            const map = { working: '#4caf50', not: '#f44336', potential: '#ff9800', unknown: '#9e9e9e', other: '#9e9e9e' };
+            const map = {
+                working: '#4caf50',
+                not: '#f44336',
+                potential: '#ff9800',
+                unknown: '#9e9e9e',
+                closed: '#000000',
+                excluded: '#795548'
+            };
             return map[status] || '#9e9e9e';
         }
         
         function statusLabel(status) {
-            const map = { working: 'Работаю', not: 'Не работаю', potential: 'Потенциал', unknown: 'Неизвестно', other: 'Неизвестно' };
+            const map = {
+                working: 'Работаю',
+                not: 'Не работаю',
+                potential: 'Потенциал',
+                unknown: 'Неизвестно',
+                closed: 'Закрыт',
+                excluded: 'Не подходит'
+            };
             return map[status] || status;
         }
         
@@ -299,13 +337,22 @@
             const status = document.getElementById('filter-status').value;
             const category = document.getElementById('filter-category').value;
             const manager = document.getElementById('filter-manager').value;
+            const search = (document.getElementById('searchInput')?.value || '').toLowerCase();
+            
             return allRecords.filter(r => {
                 const s = normalizeStatus(r['Status'] || r['status']);
                 const c = r['Категория'] || r['category'] || '';
                 const m = r['Менеджер'] || r['менеджер'] || '';
+                const name = (r['Название заведения'] || r['name'] || '').toLowerCase();
+                const addr = (r['Адрес'] || r['address'] || '').toLowerCase();
+                
+                // По умолчанию скрываем closed и excluded
+                if (!status && (s === 'closed' || s === 'excluded')) return false;
+                
                 if (status && s !== status) return false;
                 if (category && c !== category) return false;
                 if (manager && m !== manager) return false;
+                if (search && !name.includes(search) && !addr.includes(search)) return false;
                 return true;
             });
         }
@@ -491,9 +538,29 @@
             document.getElementById('edit-modal').classList.remove('active');
         }
         
-        function saveEdit() {
-            alert('Сохранение через Google Sheets API требует серверной части. Используй бота для изменений: /status, /add и т.д.\n\nЛибо настрой Apps Script вебхук.');
-            closeModal();
+        async function saveEdit() {
+            const name = document.getElementById('edit-name').value.trim();
+            if (!name) { alert('Введи название'); return; }
+            const data = {
+                action: 'status',
+                name: name,
+                status: document.getElementById('edit-status').value,
+                manager: document.getElementById('edit-manager').value.trim(),
+                phone: document.getElementById('edit-phone').value.trim(),
+                notes: document.getElementById('edit-notes').value.trim(),
+                address: document.getElementById('edit-address').value.trim(),
+                category: document.getElementById('edit-category').value
+            };
+            try {
+                const resp = await fetch(SCRIPT_URL, { method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify(data) });
+                const result = await resp.json();
+                if (result.success) {
+                    closeModal();
+                    setTimeout(loadData, 800);
+                } else {
+                    alert('Ошибка: ' + (result.error || 'неизвестно'));
+                }
+            } catch(e) { alert('Ошибка сохранения: ' + e.message); }
         }
         
         function openInYandex(btn) {
@@ -501,17 +568,33 @@
             const header = popup.querySelector('.header').textContent;
             const record = allRecords.find(r => (r['Название заведения'] || r['название']) === header);
             if (record) {
-                const address = record['address'] || record['Адрес'] || '';
-                window.open(`https://yandex.ru/maps/?text=${encodeURIComponent(address)}`, '_blank');
+                const lat = record['lat'] || record['Lat'] || '';
+                const lng = record['lng'] || record['Lng'] || '';
+                const name = record['Название заведения'] || record['название'] || '';
+                if (lat && lng) {
+                    window.open(`https://yandex.ru/maps/?pt=${lng},${lat}&z=17&l=map&text=${encodeURIComponent(name)}`, '_blank');
+                } else {
+                    const address = record['address'] || record['Адрес'] || '';
+                    window.open(`https://yandex.ru/maps/?text=${encodeURIComponent(name + ' ' + address)}`, '_blank');
+                }
             }
         }
         
-        function deleteRecord(btn) {
+        async function deleteRecord(btn) {
             const popup = btn.closest('.leaflet-popup');
             const header = popup.querySelector('.header').textContent;
-            if (confirm(`Удалить «${header}»?\n\nИспользуй бота: /delete ${header}`)) {
-                map.closePopup(popup);
-            }
+            if (!confirm(`Удалить «${header}»?`)) return;
+            try {
+                const data = { action: 'delete', name: header };
+                const resp = await fetch(SCRIPT_URL, { method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify(data) });
+                const result = await resp.json();
+                if (result.success) {
+                    map.closePopup();
+                    setTimeout(loadData, 800);
+                } else {
+                    alert('Ошибка: ' + (result.error || 'не найдено'));
+                }
+            } catch(e) { alert('Ошибка удаления: ' + e.message); }
         }
         
         function exportCSV() {
