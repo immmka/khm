@@ -7,64 +7,19 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; height: 100vh; overflow: hidden; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
         #map { height: 100vh; width: 100%; }
-        
-        .sidebar {
-            position: absolute; top: 0; left: 0; width: 320px; height: 100vh;
-            background: #1e293b; color: #f1f5f9; z-index: 1000;
-            display: flex; flex-direction: column;
-            transform: translateX(-100%); transition: transform 0.3s;
-            box-shadow: 2px 0 10px rgba(0,0,0,0.3);
+        .filters {
+            position: absolute; top: 10px; left: 50px; z-index: 1000;
+            background: white; padding: 10px; border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15); max-width: 320px;
         }
-        .sidebar.open { transform: translateX(0); }
-        
-        .sidebar-header {
-            padding: 12px 16px; background: #0f172a; display: flex; gap: 8px; align-items: center;
-            border-bottom: 1px solid #334155;
+        .filters select, .filters button {
+            margin: 2px; padding: 5px 8px; font-size: 13px;
+            border: 1px solid #ccc; border-radius: 4px; background: white;
         }
-        .sidebar-header button {
-            padding: 6px 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px;
-        }
-        .btn-filters { background: #334155; color: #f1f5f9; }
-        .btn-add { background: #3b82f6; color: white; }
-        
-        .filters-panel {
-            display: none; padding: 12px; background: #0f172a; border-bottom: 1px solid #334155;
-        }
-        .filters-panel.open { display: block; }
-        .filters-panel select, .filters-panel input {
-            width: 100%; margin: 4px 0; padding: 8px; border-radius: 6px;
-            border: 1px solid #334155; background: #1e293b; color: #f1f5f9; font-size: 13px;
-        }
-        
-        .list-container { flex: 1; overflow-y: auto; padding: 8px; }
-        .list-item {
-            padding: 10px 12px; margin: 4px 0; background: #334155; border-radius: 8px;
-            cursor: pointer; font-size: 13px;
-        }
-        .list-item:hover { background: #475569; }
-        .list-item .name { font-weight: 600; color: #e2e8f0; }
-        .list-item .meta { color: #94a3b8; font-size: 12px; margin-top: 2px; }
-        .list-item .status-dot {
-            display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px;
-        }
-        
-        .stats { padding: 8px 16px; font-size: 12px; color: #94a3b8; border-top: 1px solid #334155; }
-        
-        .toggle-btn {
-            position: absolute; top: 10px; left: 10px; z-index: 1001;
-            width: 40px; height: 40px; border-radius: 8px; border: none;
-            background: #1e293b; color: white; font-size: 20px; cursor: pointer;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-        }
-        .locate-btn {
-            position: absolute; bottom: 20px; right: 10px; z-index: 1001;
-            width: 44px; height: 44px; border-radius: 50%; border: none;
-            background: #3b82f6; color: white; font-size: 20px; cursor: pointer;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-        }
-        
+        .filters button { cursor: pointer; background: #4a90e2; color: white; border: none; }
+        .filters button:hover { background: #357abd; }
         .hover-popup {
             background: white; padding: 8px 10px; border-radius: 6px;
             box-shadow: 0 2px 10px rgba(0,0,0,0.2); font-size: 13px; min-width: 180px;
@@ -75,20 +30,24 @@
             font-size: 11px; color: white; margin-bottom: 6px;
         }
         .hover-popup .actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-        .hover-popup button, .hover-popup a {
+        .hover-popup button {
             padding: 4px 8px; font-size: 12px; border: 1px solid #ddd;
-            border-radius: 4px; background: #f5f5f5; cursor: pointer; text-decoration: none; color: #333;
+            border-radius: 4px; background: #f5f5f5; cursor: pointer;
         }
-        .detail-popup { min-width: 280px; max-width: 340px; font-size: 13px; padding: 10px; }
+        .hover-popup button:hover { background: #e0e0e0; }
+        .hover-popup button.status-btn { background: #4a90e2; color: white; border: none; }
+        .detail-popup { min-width: 280px; max-width: 340px; font-size: 13px; }
         .detail-popup .header { font-size: 16px; font-weight: 600; margin-bottom: 8px; color: #222; }
         .detail-popup .row { margin: 4px 0; display: flex; }
         .detail-popup .row .label { color: #888; min-width: 80px; }
         .detail-popup .row .value { color: #222; flex: 1; word-break: break-word; }
         .detail-popup .actions { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px; border-top: 1px solid #eee; padding-top: 8px; }
-        .detail-popup .actions button, .detail-popup .actions a {
+        .detail-popup .actions button {
             padding: 5px 10px; font-size: 12px; border: 1px solid #ddd;
-            border-radius: 4px; background: white; cursor: pointer; text-decoration: none; color: #333;
+            border-radius: 4px; background: white; cursor: pointer;
         }
+        .detail-popup .actions button:hover { background: #f0f0f0; }
+        .detail-popup .actions button.primary { background: #4a90e2; color: white; border: none; }
         .modal-overlay {
             display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
             background: rgba(0,0,0,0.5); z-index: 2000;
@@ -107,110 +66,45 @@
         }
         .modal textarea { min-height: 70px; resize: vertical; }
         .modal .buttons { margin-top: 15px; display: flex; gap: 8px; justify-content: flex-end; }
-        .modal .buttons button { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+        .modal .buttons button {
+            padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px;
+        }
         .modal .buttons .cancel { background: #e0e0e0; }
-        .modal .buttons .save { background: #3b82f6; color: white; }
+        .modal .buttons .save { background: #4a90e2; color: white; }
+        .status-working { background: #4caf50; }
+        .status-not { background: #f44336; }
+        .status-potential { background: #ff9800; }
+        .status-unknown { background: #9e9e9e; }
         .leaflet-popup-content-wrapper { padding: 0; }
         .leaflet-popup-content { margin: 0; }
-        
-        @media (max-width: 768px) {
-            .sidebar { width: 85vw; max-width: 320px; }
-            .toggle-btn { width: 48px; height: 48px; font-size: 22px; }
-            .sidebar-header button { padding: 10px 14px; font-size: 14px; }
-            .list-item { padding: 14px; }
-            .hover-popup .actions a { padding: 10px 14px; font-size: 14px; }
-            .detail-popup { max-width: 90vw; }
-            .modal { width: 95%; padding: 16px; }
-        }
-        @media (min-width: 769px) and (max-width: 1024px) {
-            .sidebar { width: 280px; }
-            .sidebar.open { box-shadow: 4px 0 20px rgba(0,0,0,0.4); }
-            .list-item { padding: 12px; }
-            .toggle-btn { width: 44px; height: 44px; }
-        }
-        @media (min-width: 1025px) {
-            .sidebar { width: 340px; }
-            .sidebar.open ~ #map { margin-left: 0; }
-        }
     </style>
 </head>
 <body>
     <div id="map"></div>
-    <button class="toggle-btn" id="toggleSidebar">☰</button>
-    <button class="locate-btn" id="locateBtn" title="Моё местоположение">📍</button>
-    
-    <div class="sidebar" id="sidebar">
-        <div class="sidebar-header">
-            <button class="btn-filters" id="filtersBtn">Фильтры</button>
-            <button class="btn-add" id="addBtn">+ Добавить</button>
-        </div>
-        <div class="filters-panel" id="filtersPanel">
-            <input id="searchInput" placeholder="Поиск по названию или адресу...">
-            <select id="filter-status">
-                <option value="">Все статусы</option>
-                <option value="working">Работаю</option>
-                <option value="not">Не работаю</option>
-                <option value="potential">Потенциал</option>
-                <option value="unknown">Неизвестно</option>
-                <option value="closed">Закрытые</option>
-                <option value="excluded">Не подходят</option>
-            </select>
-            <select id="filter-category">
-                <option value="">Все категории</option>
-                <option value="Ресторан">Ресторан</option>
-                <option value="Бар">Бар</option>
-                <option value="Клуб">Клуб</option>
-                <option value="Лаундж">Лаундж</option>
-                <option value="Кибер-лаундж">Кибер-лаундж</option>
-                <option value="Покерный клуб">Покерный клуб</option>
-                <option value="Бильярд">Бильярд</option>
-                <option value="Кафе">Кафе</option>
-                <option value="Закрыто">Закрыто</option>
-                <option value="Не подходит">Не подходит</option>
-            </select>
-            <select id="filter-manager">
-                <option value="">Все менеджеры</option>
-            </select>
-            <button onclick="loadData()" style="width:100%;margin-top:8px;padding:8px;background:#3b82f6;color:white;border:none;border-radius:6px;cursor:pointer">🔄 Обновить</button>
-        </div>
-        <div class="list-container" id="listContainer"></div>
-        <div class="stats" id="statsBar">Загрузка...</div>
-    </div>
-    
-    <div class="modal-overlay" id="add-modal">
-        <div class="modal">
-            <h3>Добавить заведение</h3>
-            <input type="hidden" id="add-lat">
-            <input type="hidden" id="add-lng">
-            <label>Название</label><input type="text" id="add-name">
-            <label>Адрес</label><input type="text" id="add-address">
-            <label>Статус</label>
-            <select id="add-status" onchange="toggleManagerSelect()">
-                <option value="unknown">Неизвестно</option>
-                <option value="potential">Потенциал</option>
-                <option value="working">Работаю</option>
-                <option value="not">Не работаю</option>
-            </select>
-            <div id="manager-select-wrap" style="display:none">
-                <label>Менеджер</label>
-                <select id="add-manager">
-                    <option value="">— выбери —</option>
-                    <option>Дима б</option>
-                    <option>Лера</option>
-                    <option>Алина</option>
-                    <option>Дима ч</option>
-                    <option>Антон</option>
-                    <option>Артур</option>
-                    <option>Александр</option>
-                </select>
-            </div>
-            <label>Телефон</label><input type="text" id="add-phone">
-            <label>Заметки</label><textarea id="add-notes"></textarea>
-            <div class="buttons">
-                <button class="cancel" onclick="document.getElementById('add-modal').classList.remove('active')">Отмена</button>
-                <button class="save" onclick="saveNewPlace()">Сохранить</button>
-            </div>
-        </div>
+    <button class="menu-toggle" onclick="toggleMenu()">☰</button>
+    <div class="filters" id="filters">
+        <select id="filter-status">
+            <option value="">Все статусы</option>
+            <option value="working">Работаю</option>
+            <option value="not">Не работаю</option>
+            <option value="potential">Потенциал</option>
+            <option value="other">Неизвестно</option>
+        </select>
+        <select id="filter-category">
+            <option value="">Все категории</option>
+            <option value="Ресторан">Ресторан</option>
+            <option value="Бар">Бар</option>
+            <option value="Клуб">Клуб</option>
+            <option value="Лаундж">Лаундж</option>
+        </select>
+        <select id="filter-manager">
+            <option value="">Все менеджеры</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:4px;font-size:13px;">
+            <input type="checkbox" id="filter-show-hidden"> Показать закрытые/исключённые
+        </label>
+        <button onclick="loadData()">🔄 Обновить</button>
+        <button onclick="exportCSV()">📥 CSV</button>
     </div>
     
     <div class="modal-overlay" id="edit-modal">
@@ -223,25 +117,14 @@
             <label>Менеджер</label><input type="text" id="edit-manager">
             <label>Категория</label>
             <select id="edit-category">
-                <option>Ресторан</option>
-                <option>Бар</option>
-                <option>Клуб</option>
-                <option>Лаундж</option>
-                <option>Кибер-лаундж</option>
-                <option>Покерный клуб</option>
-                <option>Бильярд</option>
-                <option>Кафе</option>
-                <option>Закрыто</option>
-                <option>Не подходит</option>
+                <option>Ресторан</option><option>Бар</option><option>Клуб</option><option>Лаундж</option>
             </select>
             <label>Статус</label>
             <select id="edit-status">
                 <option value="working">Работаю</option>
                 <option value="not">Не работаю</option>
                 <option value="potential">Потенциал</option>
-                <option value="unknown">Неизвестно</option>
-                <option value="closed">Закрыт</option>
-                <option value="excluded">Не подходит</option>
+                <option value="other">Неизвестно</option>
             </select>
             <label>Телефон</label><input type="text" id="edit-phone">
             <label>Заметки</label><textarea id="edit-notes"></textarea>
@@ -254,12 +137,7 @@
     
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        window.onerror = function(msg, url, line, col, error) {
-            console.error('Ошибка:', msg, 'строка:', line);
-            return false;
-        };
-        
-        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzOQsUOyedD-u7szCUr6Z925mnYV4KKOLNq0rvN9IyO54DMz42VvpBw7KWZYKtO2jLk/exec';
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzOQsUOyedD-u7szCUr6Z925mnYV4KKOLNq0rvN9IyO54DMz42VvpBw7KWZYKtO2jLk/exec'; 
         
         const map = L.map('map').setView([55.7558, 37.6173], 11);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
@@ -269,58 +147,65 @@
         
         const STATUS_LABELS = {
             'working': 'Работаю', 'not': 'Не работаю',
-            'potential': 'Потенциал', 'unknown': 'Неизвестно',
-            'closed': 'Закрыт', 'excluded': 'Не подходит',
-            'работаю': 'working', 'не работаю': 'not',
-            'потенциал': 'potential', 'неизвестно': 'unknown',
-            'закрыт': 'closed', 'не подходит': 'excluded'
+            'potential': 'Потенциал', 'other': 'Неизвестно',
+            'closed': 'Закрыт', 'excluded': 'Исключено',
+            'работаю': 'working', 'не работаю': 'not', 'потенциал': 'potential',
+            'закрыт': 'closed', 'исключено': 'excluded'
         };
         
-        function normalizeStatus(s) {
-            if (!s) return 'unknown';
-            const lower = String(s).toLowerCase().trim();
-            if (['working', 'работаю', 'да'].includes(lower)) return 'working';
-            if (['not', 'не работаю', 'нет'].includes(lower)) return 'not';
-            if (['potential', 'потенциал'].includes(lower)) return 'potential';
-            if (['closed', 'закрыт', 'закрыто'].includes(lower)) return 'closed';
-            if (['excluded', 'не подходит'].includes(lower)) return 'excluded';
-            return 'unknown';
+        
+        function safeStr(v) {
+            if (v === null || v === undefined) return '';
+            return String(v);
         }
         
-        function statusColor(status) {
-            const map = {
-                working: '#4caf50',
-                not: '#f44336',
-                potential: '#ff9800',
-                unknown: '#9e9e9e',
-                closed: '#000000',
-                excluded: '#795548'
-            };
+        function safeLower(v) {
+            return safeStr(v).toLowerCase().trim();
+        }
+
+        function normalizeStatus(s) {
+            if (!s) return 'other';
+            const lower = safeLower(s);
+            return STATUS_LABELS[lower] || lower;
+        }
+        
+        const MANAGER_COLORS = {
+            'дима б': '#2196F3',
+            'лера': '#E91E63',
+            'алина': '#9C27B0',
+            'дима ч': '#00BCD4',
+            'антон': '#FF5722',
+            'артур': '#795548',
+            'александр': '#607D8B'
+        };
+        
+        function statusColor(status, manager) {
+            if (status === 'working' && manager) {
+                const m = String(manager).toLowerCase().trim();
+                return MANAGER_COLORS[m] || '#4caf50';
+            }
+            const map = { working: '#4caf50', not: '#f44336', potential: '#ff9800', other: '#9e9e9e', closed: '#000000', excluded: '#795548' };
             return map[status] || '#9e9e9e';
         }
         
         function statusLabel(status) {
-            const map = {
-                working: 'Работаю',
-                not: 'Не работаю',
-                potential: 'Потенциал',
-                unknown: 'Неизвестно',
-                closed: 'Закрыт',
-                excluded: 'Не подходит'
-            };
+            const map = { working: 'Работаю', not: 'Не работаю', potential: 'Потенциал', other: 'Неизвестно' };
             return map[status] || status;
         }
         
         async function loadData() {
             try {
                 const resp = await fetch(SCRIPT_URL + '?action=list');
-                if (!resp.ok) throw new Error('HTTP ' + resp.status);
                 const data = await resp.json();
-                allRecords = Array.isArray(data) ? data : [];
-                console.log('Загружено записей:', allRecords.length);
+                if (!Array.isArray(data)) {
+                    console.error('Неверный формат:', data);
+                    alert('Ошибка загрузки данных');
+                    return;
+                }
+                allRecords = data;
+                console.log('Загружено:', allRecords.length);
                 populateManagerFilter();
                 renderMarkers();
-                renderList();
             } catch (e) {
                 console.error('Ошибка загрузки:', e);
                 alert('Не удалось загрузить данные: ' + e.message);
@@ -337,22 +222,19 @@
             const status = document.getElementById('filter-status').value;
             const category = document.getElementById('filter-category').value;
             const manager = document.getElementById('filter-manager').value;
-            const search = (document.getElementById('searchInput')?.value || '').toLowerCase();
+            const showHidden = document.getElementById('filter-show-hidden')?.checked || false;
             
             return allRecords.filter(r => {
                 const s = normalizeStatus(r['Status'] || r['status']);
-                const c = r['Категория'] || r['category'] || '';
-                const m = r['Менеджер'] || r['менеджер'] || '';
-                const name = (r['Название заведения'] || r['name'] || '').toLowerCase();
-                const addr = (r['Адрес'] || r['address'] || '').toLowerCase();
+                const c = safeLower(r['Категория'] || r['category']);
+                const m = safeStr(r['Менеджер'] || r['менеджер']);
                 
                 // По умолчанию скрываем closed и excluded
-                if (!status && (s === 'closed' || s === 'excluded')) return false;
+                if (!showHidden && (s === 'closed' || s === 'excluded' || c === 'исключено')) return false;
                 
                 if (status && s !== status) return false;
                 if (category && c !== category) return false;
                 if (manager && m !== manager) return false;
-                if (search && !name.includes(search) && !addr.includes(search)) return false;
                 return true;
             });
         }
@@ -367,7 +249,7 @@
                 if (!lat || !lng) return;
                 
                 const status = normalizeStatus(r['Status'] || r['status']);
-                const color = statusColor(status);
+                const color = statusColor(status, r['Менеджер'] || r['менеджер']);
                 
                 const icon = L.divIcon({
                     className: 'custom-marker',
@@ -378,37 +260,38 @@
                 const marker = L.marker([lat, lng], { icon }).addTo(map);
                 marker._record = r;
                 
+                marker.on('mouseover', function(e) {
+                    const name = r['Название заведения'] || r['название'] || '—';
+                    const statusLbl = statusLabel(status);
+                    const html = `
+                        <div class="hover-popup">
+                            <div class="title">${escapeHtml(name)}</div>
+                            <span class="status-badge" style="background:${color}">${statusLbl}</span>
+                            <div class="actions">
+                                <button onclick="openDetailPopup(this)" data-lat="${lat}" data-lng="${lng}">📋 Подробнее</button>
+                                <button class="status-btn" onclick="cycleStatus(this)" data-lat="${lat}" data-lng="${lng}">➜ ${getNextStatusLabel(status)}</button>
+                                <button onclick="openEditModal(this)" data-lat="${lat}" data-lng="${lng}">✏️ Изменить</button>
+                            </div>
+                        </div>
+                    `;
+                    const popup = L.popup({ closeButton: false, closeOnClick: false, className: 'hover-popup-wrapper', offset: [0, -5] })
+                        .setLatLng(e.latlng).setContent(html).openOn(map);
+                    marker._hoverPopup = popup;
+                });
+                
+                marker.on('mouseout', function() {
+                    if (marker._hoverPopup) {
+                        map.closePopup(marker._hoverPopup);
+                        marker._hoverPopup = null;
+                    }
+                });
+                
                 marker.on('click', function(e) {
-                    L.DomEvent.stopPropagation(e);
                     openDetailPopupForRecord(r);
                 });
                 
                 markers.push(marker);
             });
-        }
-        
-        window.showFullByCoords = function(lat, lng) {
-            const r = allRecords.find(x => {
-                const rLat = parseFloat(x['lat'] || x['Широта'] || 0);
-                const rLng = parseFloat(x['lng'] || x['Долгота'] || 0);
-                return Math.abs(rLat - lat) < 0.0001 && Math.abs(rLng - lng) < 0.0001;
-            });
-            if (r) {
-                map.closePopup();
-                setTimeout(() => openDetailPopupForRecord(r), 100);
-            }
-        };
-        
-        document.addEventListener('click', function(e) {
-            if (e.target.classList.contains('more-btn')) {
-                const name = e.target.dataset.name;
-                openFullCard(name);
-            }
-        });
-        
-        function openFullCard(name) {
-            const r = allRecords.find(x => (x['Название заведения'] || x['название']) === name);
-            if (r) openDetailPopupForRecord(r);
         }
         
         function getNextStatusLabel(current) {
@@ -419,7 +302,6 @@
         }
         
         function openDetailPopupForRecord(r) {
-            window._currentRecord = r;
             const name = r['Название заведения'] || r['название'] || '—';
             const status = normalizeStatus(r['Status'] || r['status']);
             const address = r['address'] || r['Адрес'] || r['адрес'] || '—';
@@ -429,10 +311,6 @@
             const category = r['Категория'] || r['category'] || '—';
             const updated = r['update'] || r['Update'] || '—';
             
-            const cleanName2 = name.replace(/,?\s*\d{4}-\d{2}-\d{2}.*$/, '').trim();
-            const cleanAddr2 = (address || '').replace(/\d{4}-\d{2}-\d{2}.*/, '').split(',').slice(0, 2).join(',').trim();
-            const searchQ = cleanAddr2 && cleanAddr2 !== '—' ? `${cleanName2}, ${cleanAddr2}` : cleanName2;
-            const yandexUrl = `https://yandex.ru/maps/?text=${encodeURIComponent(searchQ)}`;
             const html = `
                 <div class="detail-popup">
                     <div class="header">${escapeHtml(name)}</div>
@@ -442,10 +320,12 @@
                     <div class="row"><span class="label">Категория:</span><span class="value">${escapeHtml(category)}</span></div>
                     <div class="row"><span class="label">Телефон:</span><span class="value">${escapeHtml(phone)}</span></div>
                     <div class="row"><span class="label">Заметки:</span><span class="value">${escapeHtml(notes).replace(/\n/g, '<br>')}</span></div>
+                    <div class="row"><span class="label">Обновлено:</span><span class="value">${escapeHtml(updated)}</span></div>
                     <div class="actions">
-                        <a href="${yandexUrl}" target="_blank" style="padding:5px 10px;font-size:12px;background:#3b82f6;color:white;border-radius:4px;text-decoration:none">🗺 Яндекс</a>
-                        ${phone && phone !== '—' ? `<a href="tel:${phone}" style="padding:5px 10px;font-size:12px;background:#4caf50;color:white;border-radius:4px;text-decoration:none">📞 Позвонить</a>` : ''}
-                        <button onclick="event.preventDefault(); event.stopPropagation(); window.editCurrentRecord()" style="padding:5px 10px;font-size:12px;background:#64748b;color:white;border:none;border-radius:4px;cursor:pointer">✏️ Изменить</button>
+                        <button class="primary" onclick="openEditModalForRecord(this)">✏️ Редактировать</button>
+                        <button onclick="cycleStatusForRecord(this)">🔄 Сменить статус</button>
+                        <button onclick="openInYandex(this)">🗺 Яндекс.Карты</button>
+                        <button onclick="deleteRecord(this)">🗑 Удалить</button>
                     </div>
                 </div>
             `;
@@ -498,28 +378,12 @@
             if (marker) openEditModalForRecordInternal(marker._record);
         }
         
-        window.editCurrentRecord = function() {
-            if (!window._currentRecord) return;
-            const r = window._currentRecord;
-            document.getElementById('edit-name').value = r['Название заведения'] || r['название'] || '';
-            document.getElementById('edit-address').value = r['address'] || r['Адрес'] || '';
-            document.getElementById('edit-manager').value = r['Менеджер'] || r['менеджер'] || '';
-            document.getElementById('edit-category').value = r['Категория'] || r['category'] || 'Бар';
-            document.getElementById('edit-status').value = normalizeStatus(r['Status'] || r['status']);
-            document.getElementById('edit-phone').value = r['phone'] || r['Phone'] || '';
-            document.getElementById('edit-notes').value = r['notes'] || r['Notes'] || '';
-            document.getElementById('edit-modal').classList.add('active');
-        };
-        
-        window.openEditModalForRecord = function(btn) {
+        function openEditModalForRecord(btn) {
             const popup = btn.closest('.leaflet-popup');
-            if (!popup) return;
-            const header = popup.querySelector('.header');
-            if (!header) return;
-            const name = header.textContent;
-            const record = allRecords.find(r => (r['Название заведения'] || r['название']) === name);
+            const header = popup.querySelector('.header').textContent;
+            const record = allRecords.find(r => (r['Название заведения'] || r['название']) === header);
             if (record) openEditModalForRecordInternal(record);
-        };
+        }
         
         function openEditModalForRecordInternal(r) {
             document.getElementById('edit-name').value = r['Название заведения'] || r['название'] || '';
@@ -538,29 +402,9 @@
             document.getElementById('edit-modal').classList.remove('active');
         }
         
-        async function saveEdit() {
-            const name = document.getElementById('edit-name').value.trim();
-            if (!name) { alert('Введи название'); return; }
-            const data = {
-                action: 'status',
-                name: name,
-                status: document.getElementById('edit-status').value,
-                manager: document.getElementById('edit-manager').value.trim(),
-                phone: document.getElementById('edit-phone').value.trim(),
-                notes: document.getElementById('edit-notes').value.trim(),
-                address: document.getElementById('edit-address').value.trim(),
-                category: document.getElementById('edit-category').value
-            };
-            try {
-                const resp = await fetch(SCRIPT_URL, { method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify(data) });
-                const result = await resp.json();
-                if (result.success) {
-                    closeModal();
-                    setTimeout(loadData, 800);
-                } else {
-                    alert('Ошибка: ' + (result.error || 'неизвестно'));
-                }
-            } catch(e) { alert('Ошибка сохранения: ' + e.message); }
+        function saveEdit() {
+            alert('Сохранение через Google Sheets API требует серверной части. Используй бота для изменений: /status, /add и т.д.\n\nЛибо настрой Apps Script вебхук.');
+            closeModal();
         }
         
         function openInYandex(btn) {
@@ -568,33 +412,17 @@
             const header = popup.querySelector('.header').textContent;
             const record = allRecords.find(r => (r['Название заведения'] || r['название']) === header);
             if (record) {
-                const lat = record['lat'] || record['Lat'] || '';
-                const lng = record['lng'] || record['Lng'] || '';
-                const name = record['Название заведения'] || record['название'] || '';
-                if (lat && lng) {
-                    window.open(`https://yandex.ru/maps/?pt=${lng},${lat}&z=17&l=map&text=${encodeURIComponent(name)}`, '_blank');
-                } else {
-                    const address = record['address'] || record['Адрес'] || '';
-                    window.open(`https://yandex.ru/maps/?text=${encodeURIComponent(name + ' ' + address)}`, '_blank');
-                }
+                const address = record['address'] || record['Адрес'] || '';
+                window.open(`https://yandex.ru/maps/?text=${encodeURIComponent(address)}`, '_blank');
             }
         }
         
-        async function deleteRecord(btn) {
+        function deleteRecord(btn) {
             const popup = btn.closest('.leaflet-popup');
             const header = popup.querySelector('.header').textContent;
-            if (!confirm(`Удалить «${header}»?`)) return;
-            try {
-                const data = { action: 'delete', name: header };
-                const resp = await fetch(SCRIPT_URL, { method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify(data) });
-                const result = await resp.json();
-                if (result.success) {
-                    map.closePopup();
-                    setTimeout(loadData, 800);
-                } else {
-                    alert('Ошибка: ' + (result.error || 'не найдено'));
-                }
-            } catch(e) { alert('Ошибка удаления: ' + e.message); }
+            if (confirm(`Удалить «${header}»?\n\nИспользуй бота: /delete ${header}`)) {
+                map.closePopup(popup);
+            }
         }
         
         function exportCSV() {
@@ -616,103 +444,13 @@
             return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
         
-        function renderList() {
-            const container = document.getElementById('listContainer');
-            const filtered = getFilteredRecords();
-            const search = (document.getElementById('searchInput').value || '').toLowerCase();
-            const shown = filtered.filter(r => {
-                const name = (r['Название заведения'] || r['название'] || '').toLowerCase();
-                const addr = (r['address'] || r['Адрес'] || '').toLowerCase();
-                return !search || name.includes(search) || addr.includes(search);
-            });
-            container.innerHTML = shown.slice(0, 100).map(r => {
-                const name = r['Название заведения'] || r['название'] || '—';
-                const status = normalizeStatus(r['Status'] || r['status']);
-                const color = statusColor(status);
-                const manager = r['Менеджер'] || r['менеджер'] || '';
-                return `<div class="list-item" onclick="focusPlace('${escapeHtml(name)}')">
-                    <div class="name"><span class="status-dot" style="background:${color}"></span>${escapeHtml(name)}</div>
-                    <div class="meta">${statusLabel(status)}${manager ? ' · ' + escapeHtml(manager) : ''}</div>
-                </div>`;
-            }).join('') || '<div style="padding:20px;color:#94a3b8;text-align:center">Ничего не найдено</div>';
-            document.getElementById('statsBar').textContent = `Показано: ${shown.length} · На карте: ${filtered.filter(r => r.lat && r.lng).length}`;
-        }
+        document.getElementById('filter-status').addEventListener('change', renderMarkers);
+        document.getElementById('filter-category').addEventListener('change', renderMarkers);
+        document.getElementById('filter-manager').addEventListener('change', renderMarkers);
+        document.getElementById('filter-show-hidden').addEventListener('change', renderMarkers);
         
-        function focusPlace(name) {
-            const r = allRecords.find(x => (x['Название заведения'] || x['название']) === name);
-            if (r) {
-                const lat = parseFloat(r['lat'] || r['Широта']);
-                const lng = parseFloat(r['lng'] || r['Долгота']);
-                if (lat && lng) {
-                    map.setView([lat, lng], 16);
-                    openDetailPopupForRecord(r);
-                }
-            }
-            if (window.innerWidth < 768) document.getElementById('sidebar').classList.remove('open');
-        }
-        
-        document.getElementById('toggleSidebar').onclick = () => {
-            document.getElementById('sidebar').classList.toggle('open');
-        };
-        document.getElementById('locateBtn').onclick = () => {
-            if (!navigator.geolocation) {
-                alert('Геолокация не поддерживается');
-                return;
-            }
-            navigator.geolocation.getCurrentPosition(pos => {
-                map.setView([pos.coords.latitude, pos.coords.longitude], 15);
-                L.circleMarker([pos.coords.latitude, pos.coords.longitude], {
-                    radius: 8, color: '#3b82f6', fillColor: '#3b82f6', fillOpacity: 0.8
-                }).addTo(map).bindPopup('Вы здесь').openPopup();
-            }, () => alert('Не удалось определить местоположение'));
-        };
-        document.getElementById('filtersBtn').onclick = () => {
-            document.getElementById('filtersPanel').classList.toggle('open');
-        };
-        document.getElementById('searchInput').oninput = renderList;
-        document.getElementById('filter-status').onchange = () => { renderMarkers(); renderList(); };
-        document.getElementById('filter-category').onchange = () => { renderMarkers(); renderList(); };
-        document.getElementById('filter-manager').onchange = () => { renderMarkers(); renderList(); };
-        
-        map.on('click', async function(e) {
-            const lat = e.latlng.lat.toFixed(6);
-            const lng = e.latlng.lng.toFixed(6);
-            let addr = '';
-            try {
-                const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18`);
-                const d = await r.json();
-                addr = d.display_name || '';
-            } catch(err) {}
-            document.getElementById('add-lat').value = lat;
-            document.getElementById('add-lng').value = lng;
-            document.getElementById('add-address').value = addr;
-            document.getElementById('add-modal').classList.add('active');
-        });
-        
-        function toggleManagerSelect() {
-            const status = document.getElementById('add-status').value;
-            document.getElementById('manager-select-wrap').style.display = status === 'working' ? 'block' : 'none';
-        }
-        
-        async function saveNewPlace() {
-            const name = document.getElementById('add-name').value.trim();
-            if (!name) { alert('Введи название'); return; }
-            const data = {
-                action: 'add',
-                name: name,
-                address: document.getElementById('add-address').value.trim(),
-                status: document.getElementById('add-status').value,
-                manager: document.getElementById('add-status').value === 'working' ? document.getElementById('add-manager').value : '',
-                phone: document.getElementById('add-phone').value.trim(),
-                notes: document.getElementById('add-notes').value.trim(),
-                lat: document.getElementById('add-lat').value,
-                lng: document.getElementById('add-lng').value
-            };
-            try {
-                await fetch(SCRIPT_URL, { method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify(data) });
-                document.getElementById('add-modal').classList.remove('active');
-                setTimeout(loadData, 800);
-            } catch(e) { alert('Ошибка'); }
+        function toggleMenu() {
+            document.getElementById('filters').classList.toggle('open');
         }
         
         loadData();
